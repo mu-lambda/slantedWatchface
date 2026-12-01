@@ -40,8 +40,7 @@ WFF face:
 
 - draws plain ambient mode in a warm off-white (`#A39F96`, the hours darker at `#827F78`)
   instead of white;
-- dims bright themes in colorful ambient mode (orange, yellow, cyan, magenta, white,
-  light gray, fuchsia and violet, and periwinkle); green, red and blue stay as they are;
+- dims bright themes in colorful ambient mode (all but green, red and blue);
 - dims heavy fonts in both ambient modes: Bebas Kai slightly.
 
 The generator computes the dimming from how much of the screen each font's digits cover at
@@ -66,11 +65,17 @@ place. The face uses one layout that the slots fit:
   every font.
 
 **Settings use the system editor.** The settings are:
-- a color theme: nine base colors, each expanded into the original's scheme (hours and
-  seconds in the base color, minutes in a white of the same brightness, the date in a
-  matching yellow), and two themes with colors of their own: fuchsia and violet (light
-  fuchsia hours and seconds, lilac minutes) and periwinkle (slate blue hours and seconds,
-  pale periwinkle minutes and a periwinkle date);
+- a color theme, from 18:
+  - nine base colors, each expanded into the original's scheme (hours and seconds in the
+    base color, minutes in a white of the same brightness, the date in a matching
+    yellow). Where yellow doesn't fit, the date has another color: orange for yellow,
+    light pink for magenta, light gray for light gray;
+  - seven pastel versions of the basic colors, with minutes in an off-white tinted with
+    the same hue and a pastel date that suits the theme (pastel yellow for green, cyan
+    and blue);
+  - two themes with colors of their own: fuchsia and violet (light fuchsia hours and
+    seconds, lilac minutes, pale pink date) and periwinkle (slate blue hours and seconds,
+    pale periwinkle minutes and a periwinkle date);
 - the font, from five, each shown with a "12" icon drawn in that font;
 - 24-hour clock;
 - colorful or plain off-white ambient mode;

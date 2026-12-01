@@ -97,20 +97,40 @@ CALIBRATION = {
     "bebas_kai": Calibration(-12, -10, 2, 1, -2),
 }
 
-# Base colors offered by the original face's color picker (minus black and dark gray),
-# then themes with their own colors for the minutes, and maybe the date: (hours, minutes)
-# or (hours, minutes, date).
+
+
+def off_white(rgb):
+    """A near-white with a tint of rgb's hue, for the minutes of a pastel theme."""
+    h, _, _ = colorsys.rgb_to_hsv(*(((rgb >> s) & 0xFF) / 255 for s in (16, 8, 0)))
+    r, g, b = colorsys.hsv_to_rgb(h, 0.12, 0.97)
+    return (round(r * 255) << 16) | (round(g * 255) << 8) | round(b * 255)
+
+
+def pastel(hours, date):
+    return (hours, off_white(hours), date)
+
+
+# A theme's colors are one base color, as in the original face's color picker (minus
+# black and dark gray), or a tuple (hours, minutes) or (hours, minutes, date); a minutes
+# color of None keeps the original's white of the base. See theme_colors.
 THEMES = [
     ("green", "Green", 0x00FF00),
     ("red", "Red", 0xFF0000),
     ("orange", "Orange", 0xFFA500),
-    ("yellow", "Yellow", 0xFFFF00),
+    ("yellow", "Yellow", (0xFFFF00, None, 0xFFA500)),
     ("cyan", "Cyan", 0x00FFFF),
     ("blue", "Blue", 0x0000FF),
-    ("magenta", "Magenta", 0xFF00FF),
+    ("magenta", "Magenta", (0xFF00FF, None, 0xFFB0F0)),
     ("white", "White", 0xFFFFFF),
-    ("light_gray", "Light gray", 0xCCCCCC),
-    ("fuchsia_violet", "Fuchsia and violet", (0xFF50FF, 0xC090FF)),
+    ("light_gray", "Light gray", (0xCCCCCC, None, 0xEEEEEE)),
+    ("pastel_green", "Pastel green", pastel(0x77DD77, 0xFDFD96)),
+    ("pastel_red", "Pastel red", pastel(0xFF6961, 0xFFD1A1)),
+    ("pastel_orange", "Pastel orange", pastel(0xFFB347, 0xFFB3BA)),
+    ("pastel_yellow", "Pastel yellow", pastel(0xFDFD96, 0xB5EAD7)),
+    ("pastel_cyan", "Pastel cyan", pastel(0x96E4E4, 0xFDFD96)),
+    ("pastel_blue", "Pastel blue", pastel(0x8CB4FF, 0xFDFD96)),
+    ("pastel_magenta", "Pastel magenta", pastel(0xF49AC2, 0xC3B1E1)),
+    ("fuchsia_violet", "Fuchsia and violet", (0xFF50FF, 0xC090FF, 0xFFC0FF)),
     ("periwinkle", "Periwinkle", (0x6D60BD, 0xACA9F1, 0x9393E5)),
 ]
 DEFAULT_THEME = "green"
