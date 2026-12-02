@@ -63,10 +63,17 @@ class FontConfig:
 
 FONTS = [
     FontConfig("limelight", "Limelight", 1.0, 0.4, 0.6, 0.33, 0.4, (0.191, 0.053, 0.011)),
-    FontConfig("sweet_hipster", "Sweet Hipster", 1.3, 0.9, 1.0, 0.7, 0.6, (0.158, 0.048, 0.017)),
     FontConfig("grafik_text", "Grafik Text", 1.0, 0.5, 0.9, 0.5, 0.5, (0.175, 0.058, 0.011)),
-    FontConfig("fenwick_woodtype", "Fenwick Woodtype", 1.0, 0.7, 1.0, 0.6, 0.5, (0.166, 0.059, 0.011)),
     FontConfig("bebas_kai", "Bebas Kai", 1.0, 0.6, 0.8, 0.5, 0.5, (0.202, 0.064, 0.011)),
+    # Not in the original face, so without a CALIBRATION entry. Each is sized to match an
+    # original font (ink height of the hours, average ink width of each element): Caveat
+    # Brush matches Sweet Hipster and Rye matches Fenwick Woodtype, the fonts they replace
+    # (their licenses didn't allow publishing them), and Rozha One matches Limelight. Their
+    # two-digit hours are then narrowed until the widest hour stays on screen, as with the
+    # original fonts (Limelight's widest, "20", ends 5 px from the left edge).
+    FontConfig("caveat_brush", "Caveat Brush", 0.99, 0.58, 0.68, 0.53, 0.45, (0.215, 0.066, 0.010)),
+    FontConfig("rozha_one", "Rozha One", 1.19, 0.4, 0.62, 0.34, 0.4, (0.202, 0.056, 0.014)),
+    FontConfig("rye", "Rye", 0.89, 0.44, 0.63, 0.39, 0.33, (0.179, 0.061, 0.008)),
 ]
 DEFAULT_FONT = "limelight"
 
@@ -91,9 +98,7 @@ class Calibration:
 # digits); everything then stays within +-5px of legacy across those times, mostly +-3px.
 CALIBRATION = {
     "limelight": Calibration(-5, -3, 2, 1, -7),
-    "sweet_hipster": Calibration(-13, 7, 5, -6, 0),
     "grafik_text": Calibration(-7, -13, 1, 0, -4),
-    "fenwick_woodtype": Calibration(-3, -5, 5, 0, -7),
     "bebas_kai": Calibration(-12, -10, 2, 1, -2),
 }
 
@@ -248,6 +253,36 @@ def black(opacity):
 # --- Font metrics --------------------------------------------------------------
 
 
+def _pair_kerning(font):
+    """{(glyph, glyph): x advance adjustment} from GPOS pair positioning, or from the
+    legacy kern table when there is no GPOS, as the text shaper uses them."""
+    pairs = {}
+    if "GPOS" in font:
+        for lookup in font["GPOS"].table.LookupList.Lookup:
+            for sub in lookup.SubTable:
+                sub = getattr(sub, "ExtSubTable", sub)
+                if type(sub).__name__ != "PairPos":
+                    continue
+                if sub.Format == 1:
+                    for first, pair_set in zip(sub.Coverage.glyphs, sub.PairSet):
+                        for record in pair_set.PairValueRecord:
+                            value = getattr(record.Value1, "XAdvance", 0) or 0
+                            pairs.setdefault((first, record.SecondGlyph), value)
+                else:
+                    classes1, classes2 = sub.ClassDef1.classDefs, sub.ClassDef2.classDefs
+                    seconds = font.getGlyphOrder()
+                    for first in sub.Coverage.glyphs:
+                        row = sub.Class1Record[classes1.get(first, 0)].Class2Record
+                        for second in seconds:
+                            value = getattr(row[classes2.get(second, 0)].Value1, "XAdvance", 0)
+                            if value:
+                                pairs.setdefault((first, second), value)
+    elif "kern" in font:
+        for table in font["kern"].kernTables:
+            pairs.update(table.kernTable)
+    return pairs
+
+
 class Metrics:
     """Glyph metrics of a font, in font units."""
 
@@ -267,6 +302,12 @@ class Metrics:
             glyphs[name].draw(pen)
             x_min, y_min, x_max, y_max = pen.bounds or (0, 0, 0, 0)
             self.digits.append((hmtx[name][0], x_min, x_max, y_min, y_max))
+        # (left digit, right digit) -> kerning, which the renderer applies between them.
+        names = [cmap[ord(d)] for d in "0123456789"]
+        self.kerning = {}
+        for (a, b), value in _pair_kerning(font).items():
+            if a in names and b in names and value:
+                self.kerning[names.index(a), names.index(b)] = value
 
         self._font = font
 
@@ -377,7 +418,7 @@ def ink_height(metrics, text, size):
 
 
 def ink_width(metrics, source, preview, n_digits, digit_ranges, size, scale_x):
-    """Width of Paint.getTextBounds() for a runtime number (kerning ignored)."""
+    """Ink width of a runtime number as the renderer draws it, kerning included."""
     k = size / metrics.upm * scale_x
     adv, x_min, x_max = ([m[i] * k for m in metrics.digits] for i in range(3))
     if n_digits == 1:
@@ -386,9 +427,19 @@ def ink_width(metrics, source, preview, n_digits, digit_ranges, size, scale_x):
     tens_range, ones_range = digit_ranges
     t = E("floor(%s/10)" % source, preview // 10)
     o = E("(%s%%10)" % source, preview % 10)
-    return lookup(t, [a - b for a, b in zip(adv, x_min)], tens_range) + lookup(
+    width = lookup(t, [a - b for a, b in zip(adv, x_min)], tens_range) + lookup(
         o, x_max, ones_range
     )
+    # Kerning depends on the pair of digits, so it is looked up by the whole value. Most
+    # fonts don't kern digits or kern only a few pairs. (Sweet Hipster, since replaced,
+    # kerned every pair except those ending in "1", so its "11" and "21" ran into the
+    # minutes before kerning was counted.)
+    kerning = {
+        10 * a + b: metrics.kerning.get((a, b), 0) * k for a in tens_range for b in ones_range
+    }
+    if any(kerning.values()):
+        width = width + by_value(source, preview, kerning)
+    return width
 
 
 # --- Layout --------------------------------------------------------------------
