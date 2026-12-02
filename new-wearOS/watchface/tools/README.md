@@ -21,8 +21,9 @@ Play Store assets:
 
 - `store_screenshots.sh`: the listing's screenshots at 10:08, in several settings and both
   ambient modes (see `playstore/listing.md`).
+- `feature_graphic.sh`: the listing's feature graphic, from two of those screenshots.
 
 Example:
 
-    CLOCKS=100832,235959 python3 -I watchface/tools/compare.py default sweet_hipster
+    CLOCKS=100832,235959 python3 -I watchface/tools/compare.py default grafik_text
     python3 -I watchface/tools/offsets.py $TMPDIR/slanted-compare/*_wff.png

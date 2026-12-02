@@ -14,7 +14,8 @@ black. Play rounds the corners itself.
 
 `feature-graphic.png`: 1024×500, 24-bit PNG without transparency, as Play requires. The
 name in Limelight with the face's slant and the line "Display fonts · color themes",
-next to the face in two settings, made from the screenshots. Like the description, it
+next to the face in two settings, made from the screenshots by
+`watchface/tools/feature_graphic.sh`. Like the description, it
 names no number of fonts or themes, so it stays true when fonts or themes are added.
 
 ## Screenshots (WO-G6)

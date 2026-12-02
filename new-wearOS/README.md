@@ -30,8 +30,11 @@ it was about to draw (`Paint.getTextBounds()`) and placed everything relative to
 example, the minutes start just right of the hours' ink, which is narrower for "11" than for
 "10". WFF can't measure text. So a Python generator reads the glyph metrics from the font
 files at build time and writes these measurements into `watchface.xml` as lookup
-expressions over the current hour, minute and second. Five fonts, 24h/12h and ambient
-variants add up to about 118 KB of XML that nobody has to maintain by hand.
+expressions over the current hour, minute and second. Six fonts, 24h/12h and ambient
+variants add up to about 155 KB of XML that nobody has to maintain by hand. The widths
+include the font's kerning between digits, because the watch's renderer applies it.
+(Without it, Sweet Hipster's "11" and "21" ran into the minutes: it kerned every pair of
+digits except those ending in "1".)
 
 **Ambient mode within Google Play's brightness limit.** Play requires an ambient mode
 that lights at most 15% of the screen on average, at every time of day (WO-P7). The
@@ -41,7 +44,8 @@ WFF face:
 - draws plain ambient mode in a warm off-white (`#A39F96`, the hours darker at `#827F78`)
   instead of white;
 - dims bright themes in colorful ambient mode (all but green, red and blue);
-- dims heavy fonts in both ambient modes: Bebas Kai slightly.
+- dims heavy fonts in both ambient modes: Caveat Brush to 90%, Bebas Kai and Rozha One
+  slightly.
 
 The generator computes the dimming from how much of the screen each font's digits cover at
 their worst time of day, which was measured on the emulator. It counts against the round
@@ -76,7 +80,12 @@ place. The face uses one layout that the slots fit:
   - two themes with colors of their own: fuchsia and violet (light fuchsia hours and
     seconds, lilac minutes, pale pink date) and periwinkle (slate blue hours and seconds,
     pale periwinkle minutes and a periwinkle date);
-- the font, from five, each shown with a "12" icon drawn in that font;
+- the font, from six, each shown with a "12" icon drawn in that font: Limelight, Grafik
+  Text and Bebas Kai from the original face, and three fonts under the SIL Open Font
+  License, each sized to match an original font. Caveat Brush (brush lettering) and Rye
+  (a Western wood type) replace the original's Sweet Hipster and Fenwick Woodtype, whose
+  licenses don't allow publishing them; Rozha One (a high-contrast display serif) is a
+  companion to Limelight;
 - 24-hour clock;
 - colorful or plain off-white ambient mode;
 - the two complication slots.
@@ -122,8 +131,6 @@ kept in `watchface/version.bzl`.
   around the tilted content, because its editor can't show tilted slots. Wear OS 6 and
   later get tilted outlines: the APK carries a second copy of the face for them
   (`raw-v36`), which differs only in the slots.
-- Sweet Hipster's date comes very close to the top complication; the original's layout is
-  just as tight for that font.
 
 ## Building
 

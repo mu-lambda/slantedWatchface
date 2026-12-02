@@ -22,7 +22,8 @@ OUT = os.environ.get("COMPARE_OUT") or os.path.join(
 LEGACY = os.environ.get("LEGACY_SERIAL", "emulator-5556")
 WFF = os.environ.get("WFF_SERIAL", "emulator-5554")
 PKG = "de.mulambda.slantedWatchface"
-# The original's fonts, in the order of its font picker. The WFF face dropped Ordinary.
+# The original's fonts, in the order of its font picker. The WFF face has only some of
+# them (WFF_FONTS); fonts it added can't be compared.
 FONTS = ["limelight", "sweet_hipster", "grafik_text", "fenwick_woodtype", "ordinary", "bebas_kai"]
 
 # name -> (font, is24h, colorful_ambient, ambient_screenshot). The WFF face is always
@@ -33,9 +34,9 @@ SCENARIOS = {
     "ambient_plain": ("limelight", True, False, True),
     "h12": ("limelight", False, True, False),
 }
-for f in FONTS[1:]:
-    if f != "ordinary":
-        SCENARIOS[f] = (f, True, True, False)
+WFF_FONTS = ["limelight", "grafik_text", "bebas_kai"]
+for f in WFF_FONTS[1:]:
+    SCENARIOS[f] = (f, True, True, False)
 
 
 def adb(serial, *args, capture=False):

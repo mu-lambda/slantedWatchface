@@ -21,7 +21,8 @@ new-wearOS/
     ├── BUILD.bazel                   Generation, packaging, installation, schema test
     ├── version.bzl                   VERSION_CODE and VERSION_NAME of the next release
     ├── AndroidManifest.xml           Code-free app declaring WFF version 1
-    ├── fonts/*.ttf                   The five fonts, named by resource name
+    ├── fonts/*.ttf                   The six fonts, named by resource name, with
+    │                                 *.OFL.txt licenses for the fonts added later
     ├── res/                          Hand-written resources (watch face info, preview, app name)
     ├── generator/generate.py         Writes watchface.xml, its strings and the font icons
     ├── generator/defs.bzl            Rule watchface_resources, which runs the generator
@@ -131,10 +132,14 @@ vector drawable per font.
 
 - `FONTS`: a `FontConfig` for each font, holding the resource name, display name, size ratio
   and the horizontal squeeze of the hours (one and two digits), minutes and seconds. These
-  are the original face's values. Each resource name must have a file
-  `watchface/fonts/<resource>.ttf`, and the reverse; the generator fails otherwise. The
-  fonts are `limelight` (the default), `sweet_hipster`, `grafik_text`, `fenwick_woodtype`
-  and `bebas_kai`.
+  are the original face's values, except for fonts added later, which are sized to match
+  an original font (the ink height of the hours and the average ink width of each
+  element), with their two-digit hours then narrowed until the widest hour stays on
+  screen. Each resource name must have a file `watchface/fonts/<resource>.ttf`, and the
+  reverse; the generator fails otherwise. The fonts are `limelight` (the default),
+  `grafik_text` and `bebas_kai` from the original, then `caveat_brush` (sized like the
+  original's Sweet Hipster, which it replaces), `rozha_one` (sized like Limelight) and
+  `rye` (sized like the original's Fenwick Woodtype, which it replaces).
 - `THEMES`: the color schemes, as (id, display name, base color). The ids are `green` (the
   default), `red`, `orange`, `yellow`, `cyan`, `blue`, `magenta`, `white`, `light_gray`,
   `pastel_green`, `pastel_red`, `pastel_orange`, `pastel_yellow`, `pastel_cyan`,
@@ -157,7 +162,8 @@ vector drawable per font.
   within.
 - `CALIBRATION`: a `Calibration` for each font. These are offsets in canvas pixels for the
   one-digit and two-digit hours (x), the hours (y), the seconds (x) and the minutes (y),
-  fitted to screenshots of the original.
+  fitted to screenshots of the original. Fonts the original didn't have have no entry
+  (all offsets 0).
 - `DEVICE_*`: metrics assumed for the system font (Roboto), which the date and AM/PM use.
 
 ### Pipeline
@@ -185,7 +191,9 @@ The ink measurements become expressions like this:
 
 - **`ink_width()`**: the width of a two-digit number is (advance − left bearing) of the tens
   digit plus the right ink edge of the ones digit. Each part is a `lookup()` over the digit,
-  `floor(v/10)` or `(v%10)`. Kerning is ignored.
+  `floor(v/10)` or `(v%10)`. If the font kerns digits (`Metrics.kerning`, from GPOS pair
+  positioning or the `kern` table), a `by_value()` over the whole number adds the kerning
+  of each pair, since the renderer applies it.
 - **`ink_height()` / `by_value()`**: the ink height of each possible value (0–59, 0–23 or
   1–12), grouped into runs that differ by at most `TOLERANCE` (1.5 px). The largest group
   becomes the default and the others become nested `cond ? a : b` choices.
@@ -308,10 +316,15 @@ Seen on Wear OS 5. The schema allows all of these, but the renderer behaves diff
 
 ## Common changes
 
-- **Add a font:** put the TTF in `watchface/fonts/<resource>.ttf` and add a `FontConfig` to
-  `FONTS` in the generator. Then fit a `Calibration` entry with the comparison tools.
-  Check that `complication_area()` for the new font doesn't shrink the shared complication
-  area too much.
+- **Add a font:** put the TTF in `watchface/fonts/<resource>.ttf`, with its license next
+  to it, and add a `FontConfig` to `FONTS` in the generator. A font the original had gets
+  its scale factors from the original and a `Calibration` entry fitted with the
+  comparison tools. A new font is sized to match an existing one, its two-digit hours
+  narrowed until the widest hour's ink starts at least about 5 px from the left edge
+  (as Limelight's "20" does), and checked by eye on the emulator at one-digit and wide
+  times. Measure its `ambient_ink` (AGENTS.md), and
+  check that `complication_area()` for the new font doesn't shrink the shared
+  complication area too much.
 - **Remove a font:** delete its `FontConfig`, its `CALIBRATION` entry and its TTF. Users
   who had it selected get the default font after the update; their other settings stay.
 - **Add a theme:** append to `THEMES`, with one base color, an (hours, minutes) pair, an

@@ -1,2 +1,4 @@
+New fonts: Caveat Brush, Rozha One and Rye.
+Caveat Brush and Rye replace Sweet Hipster and Fenwick Woodtype; if you used one of those, the face switches to Limelight.
 Seven new pastel color themes, with off-white minutes and matching dates.
 New date colors where yellow didn't fit: yellow, magenta, light gray, and fuchsia and violet.
