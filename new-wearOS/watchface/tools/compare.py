@@ -184,11 +184,13 @@ def legacy_setup(font, is24h, colorful):
 
 def wff_setup(font, is24h, colorful):
     b = lambda v: "TRUE" if v else "FALSE"
-    defaults = "font=%s,is24h=%s,colorfulAmbient=%s" % (font, b(is24h), b(colorful))
+    defaults = "font=%s,is24h=%s,colorfulAmbient=%s,theme=tools_green" % (
+        font, b(is24h), b(colorful))
     # Uninstall first so the new defaults apply to a fresh watch face instance.
     subprocess.run(["adb", "-s", WFF, "uninstall", PKG], stdout=subprocess.DEVNULL)
     subprocess.run(
-        ["bazel", "run", "//watchface:install", "--define=WFF_DEFAULTS=" + defaults],
+        ["bazel", "run", "//watchface:install", "--define=WFF_TOOLS_THEME=1",
+         "--define=WFF_DEFAULTS=" + defaults],
         cwd=REPO,
         check=True,
         env={**os.environ, "ANDROID_SERIAL": WFF},

@@ -8,7 +8,9 @@ measure its ambient brightness. They drive emulators over adb and need ImageMagi
   screens, WFF by reinstalling with `--define=WFF_DEFAULTS=...`), optionally sets both
   clocks, and screenshots both side by side.
 - `measure_flat.sh`: bounding boxes of hours, minutes, seconds and date in the face's own
-  (untilted) frame, for screenshots in the default green theme.
+  (untilted) frame, for screenshots in the original's pure green: the original's default,
+  and `tools_green` on the WFF face (`compare.py` and `ambient_sweep.sh` build it with
+  `--define=WFF_TOOLS_THEME=1`).
 - `offsets.py`: WFF-minus-legacy differences of those boxes for pairs from `compare.py`.
 
 Ambient brightness (Google Play's 15% limit, WO-P7), on the WFF face alone:

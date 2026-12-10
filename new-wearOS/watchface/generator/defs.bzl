@@ -34,6 +34,7 @@ def _watchface_resources_impl(ctx):
     resources["font/%s.ttf" % text_resource] = text_font
     args.add("--defaults", ctx.var.get("WFF_DEFAULTS", ""))
     args.add("--complications", ctx.var.get("WFF_COMPLICATIONS", ""))
+    args.add("--tools_theme", ctx.var.get("WFF_TOOLS_THEME", ""))
 
     inputs = ctx.files.fonts + [text_font]
     generated = [f for f in resources.values() if f not in inputs] + [help]
@@ -68,7 +69,8 @@ WFF_DEFAULTS and lists every setting with its values (for wff_install's `help`).
 
 `--define=WFF_DEFAULTS=id=value,...` overrides the default values of the user settings,
 and `--define=WFF_COMPLICATIONS=top,bottom` the complications' default providers (system
-provider names, such as UNREAD_NOTIFICATION_COUNT).
+provider names, such as UNREAD_NOTIFICATION_COUNT). `--define=WFF_TOOLS_THEME=1` adds the
+theme `tools_green` (pure #00FF00) that the measuring tools in watchface/tools need.
 """,
     attrs = {
         "fonts": attr.label_list(

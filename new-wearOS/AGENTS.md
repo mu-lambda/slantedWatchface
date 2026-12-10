@@ -131,7 +131,7 @@ After adding a font or changing its size or scale factors, re-measure its ink:
 2. `python3 -I watchface/tools/ambient.py ink $TMPDIR/sweep` and copy the values into the
    font's `ambient_ink` in `FontConfig` (round up).
 3. To check a build, take ambient screenshots at the font's worst time (the sweep's
-   brightest shots) in the white, yellow and pastel yellow themes and in plain mode, and run
+   brightest shots) in the yellow theme (the brightest) and in plain mode, and run
    `python3 -I watchface/tools/ambient.py check <png>...`. Each must be at most 15%. Fill
    both complications for this: icons from
    `--define=WFF_COMPLICATIONS=UNREAD_NOTIFICATION_COUNT,WATCH_BATTERY`, and long texts

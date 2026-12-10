@@ -2,3 +2,4 @@ A new compact font for the date and complications, with Latin, Greek and Cyrilli
 Larger complications: 12-hour times and five-digit step counts now fit.
 A larger date, centered under the time.
 Steps are now in the top complication by default.
+Softer colors: the full-strength color themes are replaced by their pastel versions.

@@ -4,7 +4,8 @@
 #   watchface/tools/ambient_sweep.sh <outdir> <font>...
 #
 # Run from new-wearOS/ with one emulator connected (or ANDROID_SERIAL set); needs adb root.
-# For each font, installs the face in the green theme with colorful ambient mode, then:
+# For each font, installs the face in the tools_green theme (the original's pure green,
+# built with WFF_TOOLS_THEME) with colorful ambient mode, then:
 #   24h: 60 shots at (i % 24):i for i = 0..59, so every hour and every minute appears once;
 #   12h: 24 shots at HH:00 for HH = 0..23 (AM and PM).
 # The date is fixed to Wednesday, October 28, 2026 ("Wed 28", a wide date). About 10
@@ -19,8 +20,8 @@ adb shell settings put global auto_time 0
 for font in "$@"; do
     for h24 in TRUE FALSE; do
         adb uninstall de.mulambda.slantedWatchface >/dev/null 2>&1
-        bazel run //watchface:install \
-            "--define=WFF_DEFAULTS=font=$font,is24h=$h24,theme=green,colorfulAmbient=TRUE" \
+        bazel run //watchface:install --define=WFF_TOOLS_THEME=1 \
+            "--define=WFF_DEFAULTS=font=$font,is24h=$h24,theme=tools_green,colorfulAmbient=TRUE" \
             >/dev/null 2>&1 || { echo "install failed: $font" >&2; exit 1; }
         adb shell input keyevent KEYCODE_WAKEUP
         sleep 3
