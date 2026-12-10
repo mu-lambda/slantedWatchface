@@ -43,7 +43,7 @@ WFF face:
 
 - draws plain ambient mode in a warm off-white (`#A39F96`, the hours darker at `#827F78`)
   instead of white;
-- dims bright themes in colorful ambient mode (all but green, red and blue);
+- dims the themes in colorful ambient mode, the brightest (yellow) to about 60%;
 - dims heavy fonts in both ambient modes: Caveat Brush to 90%, Bebas Kai and Rozha One
   slightly.
 
@@ -74,17 +74,17 @@ it would shift whenever the minutes change width. The complications have fixed p
 Only the seconds and AM/PM follow the minutes' width.
 
 **Settings use the system editor.** The settings are:
-- a color theme, from 18:
-  - nine base colors, each expanded into the original's scheme (hours and seconds in the
-    base color, minutes in a white of the same brightness, the date in a matching
-    yellow). Where yellow doesn't fit, the date has another color: orange for yellow,
-    light pink for magenta, light gray for light gray;
-  - seven pastel versions of the basic colors, with minutes in an off-white tinted with
-    the same hue and a pastel date that suits the theme (pastel yellow for green, cyan
-    and blue);
+- a color theme, from nine:
+  - seven pastel colors (green, red, orange, yellow, cyan, blue and magenta) for the hours
+    and seconds, with minutes in an off-white tinted with the same hue and a pastel date
+    that suits the theme (pastel yellow for green, cyan and blue);
   - two themes with colors of their own: fuchsia and violet (light fuchsia hours and
     seconds, lilac minutes, pale pink date) and periwinkle (slate blue hours and seconds,
-    pale periwinkle minutes and a periwinkle date);
+    pale periwinkle minutes and a periwinkle date).
+
+  The original's full-strength colors (and white and light gray) were dropped in 2.3:
+  next to the pastels they looked harsh, and in ambient mode they had to be dimmed the
+  most. A watch set to one of them gets the pastel of the same color;
 - the font, from six, each shown with a "12" icon drawn in that font: Limelight, Grafik
   Text and Bebas Kai from the original face, and three fonts under the SIL Open Font
   License, each sized to match an original font. Caveat Brush (brush lettering) and Rye

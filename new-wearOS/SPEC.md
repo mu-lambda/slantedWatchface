@@ -142,15 +142,18 @@ vector drawable per font.
   original's Sweet Hipster, which it replaces), `rozha_one` (sized like Limelight) and
   `rye` (sized like the original's Fenwick Woodtype, which it replaces).
 - `THEMES`: the color schemes, as (id, display name, base color). The ids are `green` (the
-  default), `red`, `orange`, `yellow`, `cyan`, `blue`, `magenta`, `white`, `light_gray`,
-  `pastel_green`, `pastel_red`, `pastel_orange`, `pastel_yellow`, `pastel_cyan`,
-  `pastel_blue`, `pastel_magenta`, `fuchsia_violet` and `periwinkle`. `theme_colors()`
+  default), `red`, `orange`, `yellow`, `cyan`, `blue` and `magenta` (pastels, made with
+  `pastel()`; they keep the ids of the original's full-strength colors they replaced, so
+  watches set to those get the pastel), `fuchsia_violet` and `periwinkle`.
+  `--define=WFF_TOOLS_THEME=1` appends `TOOLS_THEME` (`tools_green`, the original's pure
+  #00FF00), which the measuring tools need to tell the elements apart by color; it is
+  never in a release. `theme_colors()`
   expands each base color into the five colors of the scheme, as the original did: hours,
   seconds and AM/PM in the base color, minutes in a gray with the base color's
   brightness, and the date in the original's date yellow at that brightness. A base color
   can also be a pair (hours color, minutes color): then the minutes get the second color
   instead of the gray. A triple (hours, minutes, date) sets the date's color too; its
-  minutes may be `None` to keep the gray, as for `yellow` and `magenta`. `pastel(hours,
+  minutes may be `None` to keep the gray. `pastel(hours,
   date)` makes such a triple with `off_white(hours)`, a near-white tinted with the hours'
   hue, for the minutes. The
   five colors are indexed by `HOURS, MINUTES, SECONDS, THEME_AMBIENT_DIM, DATE`; in the

@@ -10,7 +10,7 @@ square image.
 The emulator dims ambient mode: it draws 0xFF as 0xDC. Both commands undo that, so their
 numbers are for the colors the face specifies.
 
-`ink` reads the shots from ambient_sweep.sh (green theme, named <font>_<TRUE|FALSE>_HHMM.png)
+`ink` reads the shots from ambient_sweep.sh (tools_green theme, named <font>_<TRUE|FALSE>_HHMM.png)
 and splits each one by color: green is the hours and AM/PM, gray the minutes, yellow the
 date. Green and gray pixels right of center below the date belong to the complications.
 For each font it prints the worst case of each element as a fraction of the round screen,

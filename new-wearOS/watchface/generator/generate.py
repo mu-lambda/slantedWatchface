@@ -124,30 +124,26 @@ def pastel(hours, date):
     return (hours, off_white(hours), date)
 
 
-# A theme's colors are one base color, as in the original face's color picker (minus
-# black and dark gray), or a tuple (hours, minutes) or (hours, minutes, date); a minutes
-# color of None keeps the original's white of the base. See theme_colors.
+# A theme's colors are one base color, as in the original face's color picker, or a tuple
+# (hours, minutes) or (hours, minutes, date); a minutes color of None keeps the original's
+# white of the base. See theme_colors. The pastel themes have the ids of the original's
+# full-strength colors, which they replaced in 2.3, so a watch set to one of those gets
+# its pastel version; white and light gray fall back to the default.
 THEMES = [
-    ("green", "Green", 0x00FF00),
-    ("red", "Red", 0xFF0000),
-    ("orange", "Orange", 0xFFA500),
-    ("yellow", "Yellow", (0xFFFF00, None, 0xFFA500)),
-    ("cyan", "Cyan", 0x00FFFF),
-    ("blue", "Blue", 0x0000FF),
-    ("magenta", "Magenta", (0xFF00FF, None, 0xFFB0F0)),
-    ("white", "White", 0xFFFFFF),
-    ("light_gray", "Light gray", (0xCCCCCC, None, 0xEEEEEE)),
-    ("pastel_green", "Pastel green", pastel(0x77DD77, 0xFDFD96)),
-    ("pastel_red", "Pastel red", pastel(0xFF6961, 0xFFD1A1)),
-    ("pastel_orange", "Pastel orange", pastel(0xFFB347, 0xFFB3BA)),
-    ("pastel_yellow", "Pastel yellow", pastel(0xFDFD96, 0xB5EAD7)),
-    ("pastel_cyan", "Pastel cyan", pastel(0x96E4E4, 0xFDFD96)),
-    ("pastel_blue", "Pastel blue", pastel(0x8CB4FF, 0xFDFD96)),
-    ("pastel_magenta", "Pastel magenta", pastel(0xF49AC2, 0xC3B1E1)),
+    ("green", "Green", pastel(0x77DD77, 0xFDFD96)),
+    ("red", "Red", pastel(0xFF6961, 0xFFD1A1)),
+    ("orange", "Orange", pastel(0xFFB347, 0xFFB3BA)),
+    ("yellow", "Yellow", pastel(0xFDFD96, 0xB5EAD7)),
+    ("cyan", "Cyan", pastel(0x96E4E4, 0xFDFD96)),
+    ("blue", "Blue", pastel(0x8CB4FF, 0xFDFD96)),
+    ("magenta", "Magenta", pastel(0xF49AC2, 0xC3B1E1)),
     ("fuchsia_violet", "Fuchsia and violet", (0xFF50FF, 0xC090FF, 0xFFC0FF)),
     ("periwinkle", "Periwinkle", (0x6D60BD, 0xACA9F1, 0x9393E5)),
 ]
 DEFAULT_THEME = "green"
+# The original's full-strength green, for the measuring tools only (watchface/tools): they
+# tell the elements apart by its pure colors. Added by --define=WFF_TOOLS_THEME=1.
+TOOLS_THEME = ("tools_green", "Full green (tools)", 0x00FF00)
 
 # Indices into the colors of a theme option: [CONFIGURATION.theme.N].
 # WFF v1 allows five colors per option. AM/PM always has the hours' color, so its slot
@@ -247,7 +243,7 @@ def complication_value(colors):
 
 def font_ambient_level(font):
     """How much ambient mode dims this font (1 = not at all), so that the plain colors
-    fit within AMBIENT_LIMIT next to complications in the brightest theme."""
+    fit within AMBIENT_LIMIT next to complications in white (brighter than any theme)."""
     budget = AMBIENT_TARGET - complication_value(theme_colors(0xFFFFFF))
     return min(1.0, budget / time_value(font, AMBIENT_COLORS))
 
@@ -1087,7 +1083,14 @@ def main():
         help="Override COMPLICATION_DEFAULTS, e.g. UNREAD_NOTIFICATION_COUNT,WATCH_BATTERY "
         "(for screenshots)",
     )
+    parser.add_argument(
+        "--tools_theme",
+        default="",
+        help="1 adds TOOLS_THEME, which the measuring tools in watchface/tools use",
+    )
     args = parser.parse_args()
+    if args.tools_theme == "1":
+        THEMES.append(TOOLS_THEME)
     if args.complications:
         providers = args.complications.split(",")
         if len(providers) != COMPLICATION_SLOTS:
