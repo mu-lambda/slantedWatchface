@@ -21,8 +21,9 @@ new-wearOS/
     ├── BUILD.bazel                   Generation, packaging, installation, schema test
     ├── version.bzl                   VERSION_CODE and VERSION_NAME of the next release
     ├── AndroidManifest.xml           Code-free app declaring WFF version 1
-    ├── fonts/*.ttf                   The six fonts, named by resource name, with
+    ├── fonts/*.ttf                   The six fonts of the time, named by resource name, with
     │                                 *.OFL.txt licenses for the fonts added later
+    ├── fonts/text/                   TEXT_FONT, the date's and complications' font, and its license
     ├── res/                          Hand-written resources (watch face info, preview, app name)
     ├── generator/generate.py         Writes watchface.xml, its strings and the font icons
     ├── generator/defs.bzl            Rule watchface_resources, which runs the generator
@@ -159,12 +160,17 @@ vector drawable per font.
 - `FontConfig.ambient_ink`, `AMBIENT_COMPLICATION_INK` and `AMBIENT_LIMIT`: how much of
   the round screen each element covers at its worst time of day, measured with
   `watchface/tools/ambient_sweep.sh` and `ambient.py`, and the 15% limit they must stay
-  within.
+  within. The dimming aims at `AMBIENT_TARGET` (14.5%), a little below the limit, for what
+  the measurements miss.
 - `CALIBRATION`: a `Calibration` for each font. These are offsets in canvas pixels for the
   one-digit and two-digit hours (x), the hours (y), the seconds (x) and the minutes (y),
   fitted to screenshots of the original. Fonts the original didn't have have no entry
   (all offsets 0).
-- `DEVICE_*`: metrics assumed for the system font (Roboto), which the date and AM/PM use.
+- `TEXT_FONT`: the informational font (`watchface/fonts/text/`) for the date, AM/PM and
+  the complications; `ROBOTO_CAP_HEIGHT` converts the original's sizes, which were for the
+  system font (Roboto), to it, and `DATE_ENLARGE` makes the date larger than the
+  original's. `LEGACY_DATE_HEIGHT` keeps the date's baseline where the original had it.
+- `COMPLICATION_*`: the slots' defaults, text and icon size, and the margins of the text.
 
 ### Pipeline
 
@@ -282,8 +288,14 @@ depends on the document (`tilted_slots` in `emit_complications()`):
 
 Each slot accepts `SHORT_TEXT` and starts with a system provider
 (`COMPLICATION_DEFAULTS`). It shows the monochrome icon, tinted in the minutes' color, then
-`TEXT TITLE` in the hours' color. The text box stops where the round screen edge crosses
-the row and ends in an ellipsis when the text is too long.
+`TEXT TITLE` in the hours' color, in `TEXT_FONT`. The text box starts where the icon's
+box ends and stops `COMPLICATION_EDGE_MARGIN` before the round screen edge crosses the
+middle of the row; the text ends in an ellipsis
+when it is too long.
+
+**The date** is centered (`align="CENTER"`) in a box from the minutes' left edge to the
+screen's edge at the date's row, computed for the preview time. The box doesn't depend on
+the time, so the date doesn't move when the minutes change.
 
 **Strings and icons.** `strings_xml()` writes all setting labels and option names.
 `font_icon_xml()` draws "12" in each font, squeezed like the hours, as a white-filled

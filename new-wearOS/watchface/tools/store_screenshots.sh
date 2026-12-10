@@ -7,7 +7,8 @@
 # ANDROID_SERIAL set); needs adb root. Each shot is a fresh install with other default
 # settings, so it reinstalls the default build at the end. Copy the results to
 # playstore/screenshots/ and the first one, made round, to playstore/icon.png (see
-# playstore/listing.md).
+# playstore/listing.md). The top complication shows the world clock instead of the default
+# steps, whose provider sends no icon.
 set -u
 out=$1
 mkdir -p "$out"
@@ -15,7 +16,8 @@ adb root >/dev/null; sleep 2
 adb shell settings put global auto_time 0
 shot() {  # name defaults [ambient]
   adb uninstall de.mulambda.slantedWatchface >/dev/null 2>&1
-  bazel run //watchface:install "--define=WFF_DEFAULTS=$2" >/dev/null 2>&1 </dev/null
+  bazel run //watchface:install "--define=WFF_DEFAULTS=$2" \
+    --define=WFF_COMPLICATIONS=WORLD_CLOCK,WATCH_BATTERY >/dev/null 2>&1 </dev/null
   adb shell input keyevent KEYCODE_WAKEUP </dev/null; sleep 3
   adb shell "date 112110082026.27 >/dev/null; am broadcast -a android.intent.action.TIME_SET >/dev/null" </dev/null
   adb shell input tap 227 227 </dev/null; sleep 4
