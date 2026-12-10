@@ -68,6 +68,11 @@ place. The face uses one layout that the slots fit:
 - two complication slots below the date, tilted with the face, at a position that fits
   every font.
 
+**Nothing moves unless its own content changes.** The date is centered in its row, between
+the hours and the screen's edge, at a fixed place; centered under the minutes and seconds,
+it would shift whenever the minutes change width. The complications have fixed places too.
+Only the seconds and AM/PM follow the minutes' width.
+
 **Settings use the system editor.** The settings are:
 - a color theme, from 18:
   - nine base colors, each expanded into the original's scheme (hours and seconds in the
@@ -93,9 +98,23 @@ place. The face uses one layout that the slots fit:
 The original also let you pick the color of each element separately; WFF's editor
 offers themes instead.
 
-**The device font for the date.** As in the original, the date and AM/PM use the watch's
-system font. Its metrics can't be read at build time, so the generator uses Roboto's, which
-were fitted to screenshots.
+**Two fonts: a decorative one and an informational one.** The time uses the font the
+user picks. Everything else (the date, AM/PM and the complications) uses one plain
+condensed font, Fira Sans Condensed, under the SIL Open Font License. The original used the
+watch's system font there, whose metrics can't be read at build time. A bundled font can be
+measured, and it looks the same on every watch. It must have the letters of the weekday
+names, and of complication texts, in every language the face is used in: Fira Sans
+Condensed covers Latin (all European languages), Greek and Cyrillic, including Ukrainian
+and Belarusian. A condensed font also fits more text into the complications. Sizes follow
+the original's: Fira's capitals are as tall as Roboto's were at the original's size, and
+the date's are 15% taller than that.
+
+**Large complications.** The complication text is 28 px, and the icon 40 px, so they read
+from a distance. The text starts right after the icon's box and runs to 7 px before the
+screen's edge. That fits a five-digit step count
+("12,345 Steps") in the top slot and a 12-hour time ("10:30 PM") in the bottom one, which
+is narrower because the round edge cuts into it. The steps are on top by default, the
+battery below.
 
 **Bazel with small custom rules.** A resource-only APK doesn't fit the general Android rules,
 which always add compiled code. A few short Starlark rules call `aapt2`, `zipalign`,
@@ -124,8 +143,10 @@ kept in `watchface/version.bzl`.
 ## Known limitations
 
 - Right-wrist users get the left-wrist tilt.
-- Text that is too long for the bottom complication slot ends in "…", because that row runs
-  into the round edge of the screen.
+- Text that is too long for a complication slot ends in "…", especially in the bottom slot,
+  because that row runs into the round edge of the screen (for example "1,234 kcal").
+- The Wear OS 3 and later steps provider sends no icon, only the title "Steps"; the face
+  can't add one, because WFF doesn't tell the face which provider fills a slot.
 - With plain off-white ambient mode, the complications keep their theme colors.
 - On Wear OS 4 and 5, the editor outlines the complication slots with upright rectangles
   around the tilted content, because its editor can't show tilted slots. Wear OS 6 and

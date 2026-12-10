@@ -131,8 +131,13 @@ After adding a font or changing its size or scale factors, re-measure its ink:
 2. `python3 -I watchface/tools/ambient.py ink $TMPDIR/sweep` and copy the values into the
    font's `ambient_ink` in `FontConfig` (round up).
 3. To check a build, take ambient screenshots at the font's worst time (the sweep's
-   brightest shots) in the white and yellow themes and in plain mode, and run
-   `python3 -I watchface/tools/ambient.py check <png>...`. Each must be at most 15%.
+   brightest shots) in the white, yellow and pastel yellow themes and in plain mode, and run
+   `python3 -I watchface/tools/ambient.py check <png>...`. Each must be at most 15%. Fill
+   both complications for this: icons from
+   `--define=WFF_COMPLICATIONS=UNREAD_NOTIFICATION_COUNT,WATCH_BATTERY`, and long texts
+   (such as "12,345 Steps" and "10:30 PM") through a `Template` in a scratch copy of the
+   generator. If a font comes out brighter than its prediction, its `ambient_ink` is
+   too low; scale it up (as for Caveat Brush).
 
 The emulator dims ambient mode (0xFF draws as 0xDC); `ambient.py` corrects for it. A
 `while read` loop around `adb shell` stops after one round, because adb reads the loop's
@@ -164,6 +169,16 @@ existing font (Limelight is the reference the maintainer prefers) and check them
   editor after the first change. Use a `Condition` on `[CONFIGURATION.<id>]` instead.
 - A fresh install always looks right. Bugs in how the face reacts to the editor only show
   when you change settings several times in a row in the editor, so test that (see below).
+- The watch face runtime caches fonts by resource name, even across uninstalls: a
+  different file under a name it has already loaded keeps showing the old font. Never
+  replace a font under the same resource name; when trying fonts, give each candidate its
+  own name.
+- To test long complication texts, feed them through a `Template` with a string literal
+  parameter (`<Parameter expression="&quot;12,345 Steps&quot;"/>`), as real complication
+  data arrives. Plain text inside the `Font` is placed and clipped differently and gives
+  misleading results.
+- The emulator has no location, so location-based complications (sunrise and sunset,
+  weather) show "--".
 - A font whose digits are short for its size, or whose line metrics are unusual (such as
   seven-segment fonts), can overlap the date and the complications. Check the layout on
   the emulator with every new font.

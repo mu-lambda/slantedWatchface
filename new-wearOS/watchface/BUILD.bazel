@@ -9,6 +9,8 @@ watchface_resources(
     name = "watchface",
     # Each font's file name is its resource name. Must match FONTS in generator/generate.py.
     fonts = glob(["fonts/*.ttf"]),
+    # The date, AM/PM and complications: TEXT_FONT in generator/generate.py.
+    text_font = "fonts/text/fira_sans_condensed.ttf",
 )
 
 filegroup(
@@ -71,6 +73,8 @@ filegroup(
 #   bazel run //watchface:install --define=WFF_DEFAULTS=font=bebas_kai,is24h=FALSE
 # The settings are theme, font, is24h and colorfulAmbient. For all their values, run
 #   bazel run //watchface:install -- --help
+# The complications' default providers (top, bottom) can be changed the same way, e.g.
+#   --define=WFF_COMPLICATIONS=UNREAD_NOTIFICATION_COUNT,WATCH_BATTERY
 wff_install(
     name = "install",
     apk = ":slanted",

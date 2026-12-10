@@ -6,7 +6,7 @@ Assets and text for the store listing, checked against Google's Wear OS quality 
 
 ## Icon (WO-G4)
 
-`icon.png`: 512×512, 32-bit PNG. The face in its default settings, as a circle touching
+`icon.png`: 512×512, 32-bit PNG. The face in its default settings (the first screenshot), as a circle touching
 the edges, on dark gray so that the round face stands out. `icon-black.png` is the same on
 black. Play rounds the corners itself.
 
@@ -21,7 +21,10 @@ names no number of fonts or themes, so it stays true when fonts or themes are ad
 ## Screenshots (WO-G6)
 
 `screenshots/`: square, 454×454, without a device frame, at 10:08. Six combinations of
-font, color theme and 12/24 hours, then ambient mode in color and in off-white.
+font, color theme and 12/24 hours, then ambient mode in color and in off-white. The top
+complication shows the world clock rather than the default steps, whose provider sends no
+icon. The watch face picker's preview (`watchface/res/drawable-nodpi/preview.png`, 320×320,
+transparent outside the circle) is the first screenshot too.
 
 ## Title
 

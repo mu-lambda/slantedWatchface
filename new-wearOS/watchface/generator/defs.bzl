@@ -28,13 +28,19 @@ def _watchface_resources_impl(ctx):
         args.add("--icon_out", "%s=%s" % (resource, icon.path))
         resources["font/%s.ttf" % resource] = font
         resources["drawable/font_icon_%s.xml" % resource] = icon
+    text_font = ctx.file.text_font
+    text_resource = text_font.basename.removesuffix(".ttf")
+    args.add("--text_font", "%s=%s" % (text_resource, text_font.path))
+    resources["font/%s.ttf" % text_resource] = text_font
     args.add("--defaults", ctx.var.get("WFF_DEFAULTS", ""))
+    args.add("--complications", ctx.var.get("WFF_COMPLICATIONS", ""))
 
-    generated = [f for f in resources.values() if f not in ctx.files.fonts] + [help]
+    inputs = ctx.files.fonts + [text_font]
+    generated = [f for f in resources.values() if f not in inputs] + [help]
     ctx.actions.run(
         executable = ctx.attr._generator[DefaultInfo].files_to_run,
         arguments = [args],
-        inputs = ctx.files.fonts,
+        inputs = inputs,
         outputs = generated,
         mnemonic = "WffGenerate",
         progress_message = "Generating watch face %{label}",
@@ -52,19 +58,28 @@ watchface_resources = rule(
     implementation = _watchface_resources_impl,
     doc = """Generates watchface.xml, its strings and the font icons.
 
+The time uses the fonts the user picks from (`fonts`); everything else uses `text_font`.
+
 There are two watch face documents: raw/watchface.xml with upright complication slots,
 and raw-v36/watchface.xml with rotated ones, which Android picks on Wear OS 6 and later.
 Provides them, together with the fonts, as WffResourcesInfo for wff_apk. The output
 group `watchface_xml` holds both documents, and `help` a text file that explains
 WFF_DEFAULTS and lists every setting with its values (for wff_install's `help`).
 
-`--define=WFF_DEFAULTS=id=value,...` overrides the default values of the user settings.
+`--define=WFF_DEFAULTS=id=value,...` overrides the default values of the user settings,
+and `--define=WFF_COMPLICATIONS=top,bottom` the complications' default providers (system
+provider names, such as UNREAD_NOTIFICATION_COUNT).
 """,
     attrs = {
         "fonts": attr.label_list(
             allow_files = [".ttf"],
             mandatory = True,
             doc = "Font files named <resource>.ttf. Must match FONTS in generate.py.",
+        ),
+        "text_font": attr.label(
+            allow_single_file = [".ttf"],
+            mandatory = True,
+            doc = "The font of the date, AM/PM and complications, named TEXT_FONT.ttf.",
         ),
         "_generator": attr.label(
             default = "//watchface/generator:generate",

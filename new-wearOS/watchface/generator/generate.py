@@ -7,6 +7,7 @@ coordinates and lookup tables.
 
 Usage:
   generate --font limelight=path/to/limelight.ttf ... \
+      --text_font fira_sans_condensed=path/to/fira_sans_condensed.ttf \
       --watchface_out watchface.xml --watchface_tilted_slots_out watchface_v36.xml \
       --strings_out strings.xml [--defaults font=bebas_kai,is24h=FALSE,...]
 """
@@ -38,9 +39,14 @@ AMBIENT_COLOR_SOFT = "#FF827F78"  # AMBIENT_COLOR at 80%, like LTGRAY to white
 # Google Play's limit for ambient mode (WO-P7): the average pixel value, counting white as
 # 1 and black as 0, must stay at or below 15% at any time of day.
 AMBIENT_LIMIT = 0.15
-# What the complications can cover (text, icon), as in FontConfig.ambient_ink, with a
-# margin over the measured 0.007 and 0.002. They are drawn in theme colors in both modes.
-AMBIENT_COMPLICATION_INK = (0.010, 0.003)
+# The dimming aims a little below the limit, for what the measurements miss (a font's ink
+# is measured on its own, from screenshots, and varies a little with the theme's colors).
+AMBIENT_TARGET = 0.145
+# What the complications can cover (text, icon), as in FontConfig.ambient_ink. Measured
+# 0.0092 and 0.0033 for "0 Steps" over the battery's "100" and icon; these allow for both
+# text boxes full ("12,345 Steps" over "10:30 PM") and two wide icons. They are drawn in
+# theme colors in both modes.
+AMBIENT_COMPLICATION_INK = (0.017, 0.008)
 DEFAULT_DATE_COLOR = 0xFFFF00  # Yellow
 
 
@@ -62,18 +68,21 @@ class FontConfig:
 
 
 FONTS = [
-    FontConfig("limelight", "Limelight", 1.0, 0.4, 0.6, 0.33, 0.4, (0.191, 0.053, 0.011)),
-    FontConfig("grafik_text", "Grafik Text", 1.0, 0.5, 0.9, 0.5, 0.5, (0.175, 0.058, 0.011)),
-    FontConfig("bebas_kai", "Bebas Kai", 1.0, 0.6, 0.8, 0.5, 0.5, (0.202, 0.064, 0.011)),
+    FontConfig("limelight", "Limelight", 1.0, 0.4, 0.6, 0.33, 0.4, (0.192, 0.053, 0.017)),
+    FontConfig("grafik_text", "Grafik Text", 1.0, 0.5, 0.9, 0.5, 0.5, (0.176, 0.057, 0.017)),
+    FontConfig("bebas_kai", "Bebas Kai", 1.0, 0.6, 0.8, 0.5, 0.5, (0.190, 0.060, 0.016)),
+    # Caveat Brush's and Rozha One's ambient_ink are the measured values times 1.09 and
+    # 1.04: screenshots at their worst time showed more ink than measured (the sweep
+    # undercounts the anti-aliased edges of Caveat Brush's rough strokes).
     # Not in the original face, so without a CALIBRATION entry. Each is sized to match an
     # original font (ink height of the hours, average ink width of each element): Caveat
     # Brush matches Sweet Hipster and Rye matches Fenwick Woodtype, the fonts they replace
     # (their licenses didn't allow publishing them), and Rozha One matches Limelight. Their
     # two-digit hours are then narrowed until the widest hour stays on screen, as with the
     # original fonts (Limelight's widest, "20", ends 5 px from the left edge).
-    FontConfig("caveat_brush", "Caveat Brush", 0.99, 0.58, 0.68, 0.53, 0.45, (0.215, 0.066, 0.010)),
-    FontConfig("rozha_one", "Rozha One", 1.19, 0.4, 0.62, 0.34, 0.4, (0.202, 0.056, 0.014)),
-    FontConfig("rye", "Rye", 0.89, 0.44, 0.63, 0.39, 0.33, (0.179, 0.061, 0.008)),
+    FontConfig("caveat_brush", "Caveat Brush", 0.99, 0.58, 0.68, 0.53, 0.45, (0.201, 0.065, 0.017)),
+    FontConfig("rozha_one", "Rozha One", 1.19, 0.4, 0.62, 0.34, 0.4, (0.195, 0.056, 0.023)),
+    FontConfig("rye", "Rye", 0.89, 0.44, 0.63, 0.39, 0.33, (0.178, 0.061, 0.013)),
 ]
 DEFAULT_FONT = "limelight"
 
@@ -147,14 +156,20 @@ HOURS, MINUTES, SECONDS, THEME_AMBIENT_DIM, DATE = range(5)
 AM_PM = HOURS
 
 
-# The date and AM/PM use the device font (Typeface.DEFAULT in the original face).
-# We cannot read it at build time, so these are Roboto's metrics, in em.
-DEVICE_FONT = "SYNC_TO_DEVICE"
-DEVICE_ASCENT = 1900 / 2048
-DEVICE_DESCENT = 500 / 2048
-DEVICE_TEXT_HEIGHT = 1560 / 2048  # Ink height of e.g. "Wed 11"
-DEVICE_AVG_ADVANCE = 0.53  # Average advance of a character (fitted to legacy screenshots)
+# Two fonts: the decorative one the user picks (FONTS) for the time, and one
+# informational font for everything else (the date, AM/PM and the complications). The
+# informational font must have the letters of the weekday names, and of complication texts,
+# in every language the face is used in; Fira Sans Condensed covers Latin, Greek and
+# Cyrillic. The original face used the device font (Roboto) there; its sizes are kept as
+# the height of capitals, so a text is as tall as Roboto's was at the original's size.
+TEXT_FONT = "fira_sans_condensed"
+ROBOTO_CAP_HEIGHT = 1456 / 2048
+# Ink height of e.g. "Wed 11" in Roboto: places the date where the original put it.
+LEGACY_DATE_HEIGHT = 1560 / 2048
+DATE_ENLARGE = 1.15  # The date's capitals are this much taller than the original's.
 DATE_MAX_CHARS = 6  # "Wed 30"
+# Typical characters of a date, for its average advance.
+DATE_SAMPLE = "MonTueWedThuFriSatSun0123456789"
 
 
 # --- Colors (android.graphics.Color HSV semantics) -------------------------------
@@ -233,14 +248,14 @@ def complication_value(colors):
 def font_ambient_level(font):
     """How much ambient mode dims this font (1 = not at all), so that the plain colors
     fit within AMBIENT_LIMIT next to complications in the brightest theme."""
-    budget = AMBIENT_LIMIT - complication_value(theme_colors(0xFFFFFF))
+    budget = AMBIENT_TARGET - complication_value(theme_colors(0xFFFFFF))
     return min(1.0, budget / time_value(font, AMBIENT_COLORS))
 
 
 def theme_ambient_level(base):
     """How much ambient mode dims this theme's colored time, on top of the font's level."""
     colors = theme_colors(base)
-    budget = AMBIENT_LIMIT - complication_value(colors)
+    budget = AMBIENT_TARGET - complication_value(colors)
     return min(
         1.0, min(budget / (font_ambient_level(f) * time_value(f, colors)) for f in FONTS)
     )
@@ -329,6 +344,17 @@ class Metrics:
 
     def max_advance(self, n_digits, size):
         return n_digits * max(d[0] for d in self.digits) * size / self.upm
+
+    def cap_height(self, size):
+        """Height of a capital H."""
+        glyphs = self._font.getGlyphSet()
+        pen = BoundsPen(glyphs)
+        glyphs[self._font.getBestCmap()[ord("H")]].draw(pen)
+        return pen.bounds[3] * size / self.upm
+
+    def average_advance(self, text, size):
+        cmap, hmtx = self._font.getBestCmap(), self._font["hmtx"]
+        return sum(hmtx[cmap[ord(c)]][0] for c in text) / len(text) * size / self.upm
 
 
 # --- Expressions ---------------------------------------------------------------
@@ -463,6 +489,8 @@ class Text:
     descent: float
     max_width: float  # Unscaled advance of the widest possible text.
     hide_in_ambient: bool = False
+    align: str = "START"
+    box_width: float = None  # Unscaled width of the PartText, if not from max_width.
 
 
 @dataclasses.dataclass
@@ -476,8 +504,8 @@ class Layout:
     am_pm: Text
 
 
-def layout(font, metrics, is24h):
-    """The original face's layout of the time and date.
+def layout(font, metrics, text, is24h):
+    """The original face's layout of the time and date; `text` is TEXT_FONT's Metrics.
 
     The original face measured the text actually shown; here the same measurements
     are lookup tables evaluated at runtime. Always the original's "larger date" layout: the
@@ -492,6 +520,14 @@ def layout(font, metrics, is24h):
     seconds_scale_x = font.seconds_scale_x * text_scale
     date_size = hours_size / 2 / LEGACY_MAX_COMPLICATIONS * DATE_HEIGHT_FACTOR
     am_pm_size = minutes_size / 4
+
+    def text_size(roboto_size):
+        """TEXT_FONT's size with capitals as tall as Roboto's at roboto_size."""
+        return roboto_size * ROBOTO_CAP_HEIGHT / text.cap_height(1)
+
+    date_text_size = text_size(date_size) * DATE_ENLARGE
+    am_pm_text_size = text_size(am_pm_size)
+    text_advance = text.average_advance(DATE_SAMPLE, 1)
 
     hours_source = "[HOUR_0_23]" if is24h else "[HOUR_1_12]"
     hour = PREVIEW[0] if is24h else (PREVIEW[0] - 1) % 12 + 1
@@ -518,10 +554,10 @@ def layout(font, metrics, is24h):
     )
     seconds_00 = (2 * metrics.digits[0][0]) * seconds_size / metrics.upm * seconds_scale_x
 
-    date_height = DEVICE_TEXT_HEIGHT * date_size
-    date_width = DEVICE_AVG_ADVANCE * DATE_MAX_CHARS * date_size
+    date_height = LEGACY_DATE_HEIGHT * date_size
+    date_width = text_advance * DATE_MAX_CHARS * date_text_size
     date_scale_x = min(1.0, CENTER * 0.95 / date_width)
-    am_pm_width = DEVICE_AVG_ADVANCE * 2 * am_pm_size * 1.25  # Capitals are wider.
+    am_pm_width = text_advance * 2 * am_pm_text_size * 1.25  # Capitals are wider.
     am_pm_scale_x = min(1.0, seconds_00 * 0.7 / am_pm_width)
 
     minutes_x = E.of(CENTER + LARGE_INSET)
@@ -547,20 +583,31 @@ def layout(font, metrics, is24h):
             **kw,
         )
 
-    def device(name, expression, color, size, scale_x, x, baseline, chars):
+    def info(name, expression, color, size, scale_x, x, baseline, chars):
         return Text(
             name=name,
             expression=expression,
             color=color,
-            family=DEVICE_FONT,
+            family=TEXT_FONT,
             size=size,
             scale_x=scale_x,
             x=x,
             baseline=baseline,
-            ascent=DEVICE_ASCENT * size,
-            descent=DEVICE_DESCENT * size,
-            max_width=DEVICE_AVG_ADVANCE * chars * size * 1.5,
+            ascent=text.ascent(size),
+            descent=text.descent(size),
+            max_width=text_advance * chars * size * 1.5,
         )
+
+    # The date is centered in its row: between the minutes' left edge and the screen's
+    # edge, at the preview's hours. It stays in place when the minutes change width.
+    date = info(
+        "date", ("%s %s", "[DAY_OF_WEEK_S]", "[DAY]"), DATE, date_text_size, date_scale_x,
+        minutes_x, date_baseline, DATE_MAX_CHARS,
+    )
+    middle = date_baseline.value - date_height / 2
+    edge = CENTER + math.sqrt(CENTER ** 2 - (middle - CENTER) ** 2) - LARGE_INSET
+    date.align = "CENTER"
+    date.box_width = (edge - minutes_x.value) / date_scale_x
 
     # The hours' ink ends at CENTER (or LARGE_INSET before it, for a single digit).
     return Layout(
@@ -583,13 +630,10 @@ def layout(font, metrics, is24h):
             "seconds", "[SECOND_Z]", SECONDS, seconds_size, seconds_scale_x,
             seconds_x, seconds_baseline, 2, hide_in_ambient=True,
         ),
-        date=device(
-            "date", ("%s %s", "[DAY_OF_WEEK_S]", "[DAY]"), DATE, date_size, date_scale_x,
-            minutes_x, date_baseline, DATE_MAX_CHARS,
-        ),
-        am_pm=device(
+        date=date,
+        am_pm=info(
             # [AMPM_STRING_ENG] and [AMPM_STRING_SHORT] render empty on Wear OS 5.
-            "am_pm", "[AMPM_STRING]", AM_PM, am_pm_size, am_pm_scale_x,
+            "am_pm", "[AMPM_STRING]", AM_PM, am_pm_text_size, am_pm_scale_x,
             seconds_x, am_pm_baseline, 2,
         ),
     )
@@ -647,7 +691,7 @@ def emit_text(xml, text, colors):
         name=text.name,
         x=round(text.x.value),
         y=round(y.value),
-        width=round(text.max_width * 1.1),
+        width=round(text.box_width if text.box_width else text.max_width * 1.1),
         height=round(text.ascent + text.descent),
         pivotX="0",
         scaleX=("%.3f" % text.scale_x).rstrip("0") if text.scale_x != 1 else None,
@@ -657,7 +701,7 @@ def emit_text(xml, text, colors):
             xml.empty("Transform", target=target, value=value.expr)
     if text.hide_in_ambient:
         xml.empty("Variant", mode="AMBIENT", target="alpha", value="0")
-    xml.open("Text", align="START")
+    xml.open("Text", align=text.align)
     # Custom fonts with a fractional size (even "139.0") are drawn at a small default size
     # by the Wear OS 5 renderer, although the schema allows floats. Whole numbers work.
     xml.open("Font", family=text.family, size=round(text.size), color=color)
@@ -756,7 +800,11 @@ def emit_time(xml, lay, is24h):
 COMPLICATION_SLOTS = 2
 COMPLICATION_LEFT = CENTER + LARGE_INSET
 COMPLICATION_INSET = 3
-COMPLICATION_DEFAULTS = ["WATCH_BATTERY", "STEP_COUNT"]
+COMPLICATION_DEFAULTS = ["STEP_COUNT", "WATCH_BATTERY"]  # top, bottom
+COMPLICATION_TEXT_SIZE = 0.425  # Relative to the slot's height (28 px).
+COMPLICATION_ICON_SIZE = 0.6
+COMPLICATION_ICON_X = 4  # The text box starts where the icon's box ends.
+COMPLICATION_EDGE_MARGIN = 7  # Between the end of the text and the screen's edge.
 
 
 def complication_area(font, metrics):
@@ -819,21 +867,23 @@ def emit_complications(xml, metrics, tilted_slots):
             xml.open("Group", name="tilted", x=0, y=0, width=round(width), height=height,
                      pivotX="0.5", pivotY="0.5", angle=ANGLE)
         # Like the original face: icon in the minutes' color, text in the hours'.
-        icon = round(height * 0.45)
+        icon = round(height * COMPLICATION_ICON_SIZE)
         xml.open(
-            "PartImage", x=4, y=round((height - icon) / 2), width=icon, height=icon,
+            "PartImage", x=COMPLICATION_ICON_X, y=round((height - icon) / 2),
+            width=icon, height=icon,
             tintColor="[CONFIGURATION.theme.%d]" % MINUTES,
         )
         xml.empty("Image", resource="[COMPLICATION.MONOCHROMATIC_IMAGE]")
         xml.close("PartImage")
         # The slot extends past the round screen; the text ends (with an ellipsis) where
-        # the screen's edge crosses the middle of the row, less a margin.
-        text_x = icon + 10
-        edge = CENTER + math.sqrt(CENTER ** 2 - cy ** 2) - LARGE_INSET
+        # the screen's edge crosses the middle of the row, less a margin. With 28 px text,
+        # that fits 12-hour times ("10:30 PM") in the bottom slot.
+        text_x = COMPLICATION_ICON_X + icon
+        edge = CENTER + math.sqrt(CENTER ** 2 - cy ** 2) - COMPLICATION_EDGE_MARGIN
         text_width = round(edge - COMPLICATION_LEFT - text_x)
         xml.open("PartText", x=text_x, y=0, width=text_width, height=height)
         xml.open("Text", align="START", ellipsis="TRUE")
-        xml.open("Font", family=DEVICE_FONT, size=round(height * 0.33),
+        xml.open("Font", family=TEXT_FONT, size=round(height * COMPLICATION_TEXT_SIZE),
                  color="[CONFIGURATION.theme.%d]" % HOURS)
         xml.line('<Template>%s %s<Parameter expression="[COMPLICATION.TEXT]"/>'
                  '<Parameter expression="[COMPLICATION.TITLE]"/></Template>')
@@ -949,7 +999,8 @@ def watchface_xml(metrics, defaults, tilted_slots=False):
                 xml.close("Compare")
                 xml.open("Default")
             full_group(xml, "h24" if is24h else "h12")
-            emit_time(xml, layout(font, metrics[font.resource], is24h), is24h)
+            emit_time(xml, layout(font, metrics[font.resource], metrics[TEXT_FONT], is24h),
+                      is24h)
             xml.close("Group")
         xml.close("Default")
         xml.close("Condition")
@@ -1018,6 +1069,9 @@ def main():
         help="Where to write the variant with rotated complication slots (Wear OS 6+)",
     )
     parser.add_argument("--strings_out", required=True)
+    parser.add_argument(
+        "--text_font", required=True, help="%s=path.ttf: the date's and complications' font" % TEXT_FONT
+    )
     parser.add_argument("--help_out", help="Where to write help_text()")
     parser.add_argument(
         "--icon_out", action="append", default=[], help="resource=path.xml: the font's icon"
@@ -1027,7 +1081,18 @@ def main():
         default="",
         help="Override setting defaults, e.g. font=bebas_kai,is24h=FALSE (for screenshots)",
     )
+    parser.add_argument(
+        "--complications",
+        default="",
+        help="Override COMPLICATION_DEFAULTS, e.g. UNREAD_NOTIFICATION_COUNT,WATCH_BATTERY "
+        "(for screenshots)",
+    )
     args = parser.parse_args()
+    if args.complications:
+        providers = args.complications.split(",")
+        if len(providers) != COMPLICATION_SLOTS:
+            parser.error("--complications needs %d providers" % COMPLICATION_SLOTS)
+        COMPLICATION_DEFAULTS[:] = providers
 
     paths = dict(f.split("=", 1) for f in args.font)
     missing = {f.resource for f in FONTS} - paths.keys()
@@ -1037,6 +1102,10 @@ def main():
     if unknown:
         parser.error("no FontConfig in FONTS for: " + ", ".join(sorted(unknown)))
     metrics = {f.resource: Metrics(paths[f.resource]) for f in FONTS}
+    text_resource, _, text_path = args.text_font.partition("=")
+    if text_resource != TEXT_FONT:
+        parser.error("--text_font must be %s=path.ttf" % TEXT_FONT)
+    metrics[TEXT_FONT] = Metrics(text_path)
 
     defaults = config_defaults(args.defaults)
     with open(args.watchface_out, "w") as f:
