@@ -67,6 +67,15 @@ tapped. Ambient mode on Wear OS 4 can only be checked on a real watch. Its `inpu
 `rotaryencoder`. On new emulators, the long-press that opens the picker sometimes needs a
 second try, and the face shows only after a tap once `wff_install` selected it.
 
+To get back to the face from anywhere, use
+`adb shell am start -a android.intent.action.MAIN -c android.intent.category.HOME`; Back
+alternates between the face and the app list, and a tap can open a complication's app
+(Calendar asks to sign in). Check that a scripted screenshot shows the face before
+measuring it. The emulators run "charging": the system draws a bolt (and on the small
+screen a dark halo) over the bottom complication; `adb shell dumpsys battery unplug`
+removes it, `dumpsys battery reset` restores it. `ambient.py` expects 454×454 shots;
+scale the small screen's 384×384 ones up first.
+
 The Wear OS 6 emulator (`-port 5558`) needs hardware virtualization, which the command
 sandbox blocks: start it outside the sandbox, or it hangs in software emulation. If it
 starts without a visible window, the emulator is waiting on a hidden dialog asking to
