@@ -92,6 +92,7 @@ wff_install(
 
 py_test(
     name = "watchface_schema_test",
+    size = "small",
     srcs = ["validate_schema.py"],
     args = [
         "$(rootpath @wff_spec//:1/watchface.xsd)",
@@ -104,4 +105,15 @@ py_test(
     ],
     main = "validate_schema.py",
     deps = ["@slanted_pypi//xmlschema"],
+)
+
+# Ambient mode within the 15% brightness limit (WO-P7) for every font and theme, from the
+# dimmers in the generated XML and the ink measured in generate.py.
+py_test(
+    name = "ambient_test",
+    size = "small",
+    srcs = ["ambient_test.py"],
+    args = ["$(rootpaths :watchface_xml)"],
+    data = [":watchface_xml"],
+    deps = ["//watchface/generator:generate_lib"],
 )

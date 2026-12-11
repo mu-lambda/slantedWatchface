@@ -1,10 +1,19 @@
-load("@rules_python//python:defs.bzl", "py_binary")
+load("@rules_python//python:defs.bzl", "py_binary", "py_library")
 
 exports_files(["requirements_lock.txt"])
 
 py_binary(
     name = "generate",
     srcs = ["generate.py"],
+    visibility = ["//watchface:__pkg__"],
+    deps = ["@slanted_pypi//fonttools"],
+)
+
+# The generator as a module (`import generate`), for tests that use its models.
+py_library(
+    name = "generate_lib",
+    srcs = ["generate.py"],
+    imports = ["."],
     visibility = ["//watchface:__pkg__"],
     deps = ["@slanted_pypi//fonttools"],
 )

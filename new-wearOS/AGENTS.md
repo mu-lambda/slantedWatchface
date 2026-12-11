@@ -27,7 +27,7 @@ Run from `new-wearOS/`:
 ```shell
 bazel build //watchface:slanted      # APK: bazel-bin/watchface/slanted.apk
 bazel build //watchface:watchface    # just the generated files: bazel-bin/watchface/watchface/
-bazel test //...                     # schema test; run after every generator change
+bazel test //...                     # schema and ambient tests; run after every generator change
 bazel run //watchface:install        # install on $ANDROID_SERIAL (or the only device) and select it
 bazel build //watchface:slanted_bundle   # unsigned app bundle: bazel-bin/watchface/slanted.aab
 bazel run //watchface:install_bundle     # install from the bundle, as Google Play would
@@ -124,7 +124,9 @@ To test settings the way users change them:
 ### Ambient brightness
 
 Ambient mode must stay within 15% average brightness (WO-P7); see "Ambient" in SPEC.md.
-After adding a font or changing its size or scale factors, re-measure its ink:
+`//watchface:ambient_test` checks the prediction for every font and theme (it also runs in
+the pre-commit hook), but the prediction comes from the measured ink. After adding a font
+or changing its size or scale factors, re-measure its ink:
 
 1. `watchface/tools/ambient_sweep.sh $TMPDIR/sweep <font>` (about 10 minutes per font, on
    the Wear OS 5 emulator, which needs `adb root`).

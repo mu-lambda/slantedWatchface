@@ -160,9 +160,12 @@ Install [Bazelisk](https://github.com/bazelbuild/bazelisk) and the Android SDK (
 
 ```shell
 bazel build //watchface:slanted                 # bazel-bin/watchface/slanted.apk
-bazel test //...                                # validate against the official WFF schema
+bazel test //...                                # the official WFF schema, ambient brightness
 bazel run //watchface:install                   # install on a connected watch/emulator and select it
 ```
+
+To run the tests before every commit, enable the pre-commit hook once, from the
+repository's root: `git config core.hooksPath new-wearOS/tools/git-hooks`.
 
 To try other settings without the watch's editor, override their defaults at build time,
 for example

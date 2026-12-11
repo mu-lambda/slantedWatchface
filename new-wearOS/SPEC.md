@@ -12,13 +12,14 @@ new-wearOS/
 ├── .bazelversion                    Pinned Bazel version
 ├── playstore/                        Play listing: icon, screenshots, text (listing.md),
 │                                     release-notes/<version name>.txt
+├── tools/git-hooks/pre-commit        Runs bazel test //... before commits that change new-wearOS/
 ├── tools/android/
 │   ├── sdk.bzl                       Module extension: Android build-tools and local SDK
 │   ├── wff.bzl                       Rules wff_apk, wff_install, wff_release; macro res_files
 │   ├── bundle_module.py              Rearranges a proto-format APK into a bundle module
 │   └── play_upload.py                Uploads the signed bundle to Google Play
 └── watchface/
-    ├── BUILD.bazel                   Generation, packaging, installation, schema test
+    ├── BUILD.bazel                   Generation, packaging, installation, tests
     ├── version.bzl                   VERSION_CODE and VERSION_NAME of the next release
     ├── AndroidManifest.xml           Code-free app declaring WFF version 1
     ├── fonts/*.ttf                   The six fonts of the time, named by resource name, with
@@ -28,6 +29,7 @@ new-wearOS/
     ├── generator/generate.py         Writes watchface.xml, its strings and the font icons
     ├── generator/defs.bzl            Rule watchface_resources, which runs the generator
     ├── validate_schema.py            XSD 1.1 validation (the schema test)
+    ├── ambient_test.py               Ambient mode within the brightness limit (the ambient test)
     ├── testdata/                     Reference screenshots of the original face, release 1.16
     └── tools/                        Comparison, ambient and screenshot scripts (not part of the build)
 ```
@@ -53,6 +55,7 @@ res/** + AndroidManifest.xml ─────────────────
                                                                         └──► dist/<package>-<name>-<code>.aab
                                                                              └──► py_binary :upload (bazel run)
 :watchface_xml (output group of :watchface) + @wff_spec//:v1 ──► py_test :watchface_schema_test
+:watchface_xml + py_library //watchface/generator:generate_lib ──► py_test :ambient_test
 ```
 
 ### External dependencies (MODULE.bazel)
@@ -323,6 +326,16 @@ Seen on Wear OS 5. The schema allows all of these, but the renderer behaves diff
 
 - **Schema:** `//watchface:watchface_schema_test` validates the generated XML against the
   WFF version 1 XSD with `xmlschema` (XSD 1.1). It prints the first 20 errors.
+- **Ambient brightness:** `//watchface:ambient_test` reads the dimmers from the generated
+  XML (each theme's and each font's) and predicts every font in every theme, in colorful
+  and plain ambient mode, with both complications full, from the measured ink in the
+  generator (`generate_lib`, the generator as a module). Each must be at most
+  `AMBIENT_LIMIT`; it prints the brightest case. It is only as good as the ink
+  measurements, which need the emulator (see AGENTS.md).
+- **Pre-commit hook:** `tools/git-hooks/pre-commit` runs `bazel test //...` before every
+  commit that changes something in `new-wearOS/`, on the working tree. Enable it once per
+  clone with `git config core.hooksPath new-wearOS/tools/git-hooks` (from the repository's
+  root); `git commit --no-verify` skips it.
 - **Look:** `watchface/tools/` (see its README) puts the original 1.16 APK on a Wear OS 3
   emulator and this face on a Wear OS 5 emulator in the same settings. It sets both clocks,
   screenshots both, and measures each element's bounding box in the untilted frame.

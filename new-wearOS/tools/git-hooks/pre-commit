@@ -1,0 +1,19 @@
+#!/bin/sh
+# Runs the watch face's tests (bazel test //..., in new-wearOS/) before every commit that
+# changes something in new-wearOS/: the XML schema and the ambient brightness limit.
+#
+# Enable once per clone, from the repository's root:
+#   git config core.hooksPath new-wearOS/tools/git-hooks
+# Skip it for one commit with `git commit --no-verify`.
+#
+# The tests run on the working tree, so unstaged changes count too; the hook says so.
+set -o xtrace
+git diff --cached --quiet -- new-wearOS/ && exit 0
+cd "$(git rev-parse --show-toplevel)/new-wearOS" || exit 1
+if ! git diff --quiet -- .; then
+    echo "pre-commit: new-wearOS/ has unstaged changes; the tests include them." >&2
+fi
+if ! bazel test //... --test_output=errors >&2; then
+    echo "pre-commit: tests failed; fix them, or commit with --no-verify to skip." >&2
+    exit 1
+fi
