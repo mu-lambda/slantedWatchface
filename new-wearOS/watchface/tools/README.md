@@ -17,7 +17,11 @@ Ambient brightness (Google Play's 15% limit, WO-P7), on the WFF face alone:
 
 - `ambient_sweep.sh`: ambient screenshots of given fonts through a whole day.
 - `ambient.py ink`: from those, how much of the screen each element covers at its worst,
-  for `FontConfig.ambient_ink`; `ambient.py check`: the brightness of any screenshot.
+  for `FontConfig.ambient_ink`, and each font's brightest time; `ambient.py check`: the
+  brightness of any screenshot.
+- `ambient_worst.sh`: screenshots of the worst cases (each font at its brightest time, the
+  brightest themes, both modes, both complications full), checked against the limit and
+  compared with `//watchface:ambient_test`'s prediction.
 
 Play Store assets:
 

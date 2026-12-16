@@ -75,6 +75,8 @@ filegroup(
 #   bazel run //watchface:install -- --help
 # The complications' default providers (top, bottom) can be changed the same way, e.g.
 #   --define=WFF_COMPLICATIONS=UNREAD_NOTIFICATION_COUNT,WATCH_BATTERY
+# and their texts replaced with fixed ones (for measuring; never in a release) with
+#   "--define=WFF_COMPLICATION_TEXT=12,345 Steps|10:30 PM"
 wff_install(
     name = "install",
     apk = ":slanted",

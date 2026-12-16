@@ -73,8 +73,8 @@ alternates between the face and the app list, and a tap can open a complication'
 (Calendar asks to sign in). Check that a scripted screenshot shows the face before
 measuring it. The emulators run "charging": the system draws a bolt (and on the small
 screen a dark halo) over the bottom complication; `adb shell dumpsys battery unplug`
-removes it, `dumpsys battery reset` restores it. `ambient.py` expects 454×454 shots;
-scale the small screen's 384×384 ones up first.
+removes it, `dumpsys battery reset` restores it. `ambient.py` scales the small screen's
+384×384 shots up to 454×454.
 
 The Wear OS 6 emulator (`-port 5558`) needs hardware virtualization, which the command
 sandbox blocks: start it outside the sandbox, or it hangs in software emulation. If it
@@ -140,15 +140,17 @@ or changing its size or scale factors, re-measure its ink:
 1. `watchface/tools/ambient_sweep.sh $TMPDIR/sweep <font>` (about 10 minutes per font, on
    the Wear OS 5 emulator, which needs `adb root`).
 2. `python3 -I watchface/tools/ambient.py ink $TMPDIR/sweep` and copy the values into the
-   font's `ambient_ink` in `FontConfig` (round up).
-3. To check a build, take ambient screenshots at the font's worst time (the sweep's
-   brightest shots) in the yellow theme (the brightest) and in plain mode, and run
-   `python3 -I watchface/tools/ambient.py check <png>...`. Each must be at most 15%. Fill
-   both complications for this: icons from
-   `--define=WFF_COMPLICATIONS=UNREAD_NOTIFICATION_COUNT,WATCH_BATTERY`, and long texts
-   (such as "12,345 Steps" and "10:30 PM") through a `Template` in a scratch copy of the
-   generator. If a font comes out brighter than its prediction, its `ambient_ink` is
-   too low; scale it up (as for Caveat Brush).
+   font's `ambient_ink` in `FontConfig` (round up). It also names the font's brightest
+   shot; put its time into `brightest()` in `ambient_worst.sh`.
+3. `watchface/tools/ambient_worst.sh $TMPDIR/worst` (about 6 minutes; `FONTS=<font>` for
+   one font) screenshots every font at its brightest time, in the yellow and magenta
+   themes (the brightest) and in both ambient modes, with both complications full (icons,
+   and the long texts "12,345 Steps" and "10:30 PM" through
+   `--define=WFF_COMPLICATION_TEXT`). It prints each shot's brightness next to the
+   prediction and fails if one is over 15%. Run it on the large and the small round
+   emulator. Measured values a few tenths below the prediction are normal (the prediction
+   adds up each element's worst time); if a font comes out brighter than its prediction,
+   its `ambient_ink` is too low; scale it up (as for Caveat Brush).
 
 The emulator dims ambient mode (0xFF draws as 0xDC); `ambient.py` corrects for it. A
 `while read` loop around `adb shell` stops after one round, because adb reads the loop's

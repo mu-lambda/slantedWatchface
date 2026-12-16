@@ -1,6 +1,6 @@
 """Checks that ambient mode stays within the WO-P7 brightness limit, for every font and theme.
 
-Usage: ambient_test <watchface.xml>...
+Usage: ambient_test [--all] <watchface.xml>...
 
 Reads the dimmers from the generated XML (each theme's at THEME_AMBIENT_DIM, each font's
 ambient_font_dim group), so it checks what ships, and predicts the worst-case brightness
@@ -13,6 +13,11 @@ with both complications full:
 The complications aren't dimmed and keep the theme's colors in both modes. Every case must
 be at most AMBIENT_LIMIT. The prediction is only as good as the ink measurements: after
 changing a font's size or adding one, measure again (see AGENTS.md, "Ambient brightness").
+
+--all prints every case as "<font>-<theme>-<colorful|plain> <percent>", for
+tools/ambient_worst.sh to compare with its screenshots:
+
+  bazel run //watchface:ambient_test -- --all
 """
 
 import sys
@@ -46,7 +51,7 @@ def levels(xml_path):
     return themes, fonts
 
 
-def check(xml_path):
+def check(xml_path, print_all=False):
     """The failures in one document, as messages."""
     themes, fonts = levels(xml_path)
     failures = []
@@ -68,6 +73,8 @@ def check(xml_path):
                 ("plain", font_level * g.time_value(font, g.AMBIENT_COLORS)),
             ):
                 total = value + complications
+                if print_all:
+                    print("%s-%s-%s %.1f" % (font.resource, theme_id, mode, 100 * total))
                 case = "%s, theme %s, %s ambient mode" % (font.resource, theme_id, mode)
                 worst = max(worst, (total, case))
                 if total > g.AMBIENT_LIMIT:
@@ -79,7 +86,9 @@ def check(xml_path):
 
 
 def main():
-    failures = [f for path in sys.argv[1:] for f in check(path)]
+    args = sys.argv[1:]
+    print_all = "--all" in args
+    failures = [f for path in args if path != "--all" for f in check(path, print_all)]
     for failure in failures:
         print(failure, file=sys.stderr)
     sys.exit(1 if failures else 0)
