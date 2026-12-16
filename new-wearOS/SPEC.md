@@ -150,7 +150,9 @@ vector drawable per font.
   watches set to those get the pastel), `fuchsia_violet` and `periwinkle`.
   `--define=WFF_TOOLS_THEME=1` appends `TOOLS_THEME` (`tools_green`, the original's pure
   #00FF00), which the measuring tools need to tell the elements apart by color; it is
-  never in a release. `theme_colors()`
+  never in a release. Neither is `--define="WFF_COMPLICATION_TEXT=top|bottom"`
+  (`COMPLICATION_FIXED_TEXT`), which replaces the complications' texts with fixed ones for
+  `ambient_worst.sh`. `theme_colors()`
   expands each base color into the five colors of the scheme, as the original did: hours,
   seconds and AM/PM in the base color, minutes in a gray with the base color's
   brightness, and the date in the original's date yellow at that brightness. A base color
@@ -330,8 +332,9 @@ Seen on Wear OS 5. The schema allows all of these, but the renderer behaves diff
   XML (each theme's and each font's) and predicts every font in every theme, in colorful
   and plain ambient mode, with both complications full, from the measured ink in the
   generator (`generate_lib`, the generator as a module). Each must be at most
-  `AMBIENT_LIMIT`; it prints the brightest case. It is only as good as the ink
-  measurements, which need the emulator (see AGENTS.md).
+  `AMBIENT_LIMIT`; it prints the brightest case (`--all` prints every case). It is only
+  as good as the ink measurements, which need the emulator (see AGENTS.md);
+  `watchface/tools/ambient_worst.sh` checks the prediction against screenshots.
 - **Pre-commit hook:** `tools/git-hooks/pre-commit` runs `bazel test //...` before every
   commit that changes something in `new-wearOS/`, on the working tree. Enable it once per
   clone with `git config core.hooksPath new-wearOS/tools/git-hooks` (from the repository's

@@ -797,6 +797,9 @@ COMPLICATION_SLOTS = 2
 COMPLICATION_LEFT = CENTER + LARGE_INSET
 COMPLICATION_INSET = 3
 COMPLICATION_DEFAULTS = ["STEP_COUNT", "WATCH_BATTERY"]  # top, bottom
+# Fixed texts (top, bottom) instead of the providers' texts, for measuring the worst case.
+# Set by --define=WFF_COMPLICATION_TEXT=top|bottom; never in a release.
+COMPLICATION_FIXED_TEXT = []
 COMPLICATION_TEXT_SIZE = 0.425  # Relative to the slot's height (28 px).
 COMPLICATION_ICON_SIZE = 0.6
 COMPLICATION_ICON_X = 4  # The text box starts where the icon's box ends.
@@ -881,8 +884,12 @@ def emit_complications(xml, metrics, tilted_slots):
         xml.open("Text", align="START", ellipsis="TRUE")
         xml.open("Font", family=TEXT_FONT, size=round(height * COMPLICATION_TEXT_SIZE),
                  color="[CONFIGURATION.theme.%d]" % HOURS)
-        xml.line('<Template>%s %s<Parameter expression="[COMPLICATION.TEXT]"/>'
-                 '<Parameter expression="[COMPLICATION.TITLE]"/></Template>')
+        if COMPLICATION_FIXED_TEXT:
+            xml.line('<Template>%%s<Parameter expression="&quot;%s&quot;"/></Template>'
+                     % escape(COMPLICATION_FIXED_TEXT[i]))
+        else:
+            xml.line('<Template>%s %s<Parameter expression="[COMPLICATION.TEXT]"/>'
+                     '<Parameter expression="[COMPLICATION.TITLE]"/></Template>')
         xml.close("Font")
         xml.close("Text")
         xml.close("PartText")
@@ -1088,6 +1095,12 @@ def main():
         default="",
         help="1 adds TOOLS_THEME, which the measuring tools in watchface/tools use",
     )
+    parser.add_argument(
+        "--complication_text",
+        default="",
+        help='top|bottom: fixed complication texts, e.g. "12,345 Steps|10:30 PM" (for '
+        "measuring the worst case)",
+    )
     args = parser.parse_args()
     if args.tools_theme == "1":
         THEMES.append(TOOLS_THEME)
@@ -1096,6 +1109,12 @@ def main():
         if len(providers) != COMPLICATION_SLOTS:
             parser.error("--complications needs %d providers" % COMPLICATION_SLOTS)
         COMPLICATION_DEFAULTS[:] = providers
+    if args.complication_text:
+        texts = args.complication_text.split("|")
+        if len(texts) != COMPLICATION_SLOTS or any('"' in t or "%" in t for t in texts):
+            parser.error('--complication_text needs %d texts without " or %%, separated by |'
+                         % COMPLICATION_SLOTS)
+        COMPLICATION_FIXED_TEXT[:] = texts
 
     paths = dict(f.split("=", 1) for f in args.font)
     missing = {f.resource for f in FONTS} - paths.keys()
